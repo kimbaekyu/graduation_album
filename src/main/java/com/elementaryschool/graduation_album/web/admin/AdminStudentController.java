@@ -5,7 +5,7 @@ import com.elementaryschool.graduation_album.domain.Student;
 import com.elementaryschool.graduation_album.repository.ClassroomRepository;
 import com.elementaryschool.graduation_album.repository.StudentRepository;
 import com.elementaryschool.graduation_album.service.FileStorageService;
-import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataIntegrityViolationException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -49,8 +49,7 @@ public class AdminStudentController {
     /* ================= 목록 ================= */
 
     @GetMapping
-    public String list(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String list(Model model) {
         model.addAttribute("students", studentRepository.findAll());
         return "admin/students";
     }
@@ -58,8 +57,7 @@ public class AdminStudentController {
     /* ================= 생성 ================= */
 
     @GetMapping("/new")
-    public String createForm(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String createForm(Model model) {
         model.addAttribute("student", new Student());
         model.addAttribute("classrooms",
                 classroomRepository.findAll().stream()
@@ -69,29 +67,39 @@ public class AdminStudentController {
     }
 
     @PostMapping("/new")
-    public String create(HttpSession session,
-                         @Valid @ModelAttribute("student") Student student,
+    public String create(@Valid @ModelAttribute("student") Student student,
                          BindingResult bindingResult,
                          @RequestParam("classroomId") Long classroomId,
+                         @RequestParam(defaultValue = "false") boolean allowSameName,
                          @RequestParam(value = "personalPhotoFile", required = false) MultipartFile personalPhotoFile,
                          @RequestParam(value = "handLetterPhotoFile", required = false) MultipartFile handLetterPhotoFile,
                          Model model) throws IOException {
-        if (bindingResult.hasErrors()) return "admin/student-form";
-
-        AdminGuard.requireAdmin(session);
-
-        // 학급 설정
-        Classroom classroom = classroomRepository.findById(classroomId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-        student.setClassroom(classroom);
-
         if (bindingResult.hasErrors()) {
             model.addAttribute("classrooms", classroomRepository.findAll());
             return "admin/student-form";
         }
 
+        // 학급 설정
+        Classroom classroom = classroomRepository.findById(classroomId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+        student.setClassroom(classroom);
+        student.setName(student.getName().trim());
+
+        if (!allowSameName && studentRepository.existsByClassroomAndName(classroom, student.getName())) {
+            model.addAttribute("duplicateWarning", "같은 반에 같은 이름이 있습니다. 다른 학생이 맞다면 '동명이인으로 추가'를 누르세요. 파일은 다시 선택해야 합니다.");
+            model.addAttribute("classrooms", classroomRepository.findAll());
+            return "admin/student-form";
+        }
+
         // 먼저 저장해서 ID 확보
-        studentRepository.save(student);
+        try {
+            studentRepository.saveAndFlush(student);
+        } catch (DataIntegrityViolationException exception) {
+            student.setId(null);
+            model.addAttribute("duplicateWarning", "현재 DB에는 같은 반·같은 이름을 막는 제약이 남아 있습니다. DB 백업 후 동명이인 허용 SQL을 적용해 주세요.");
+            model.addAttribute("classrooms", classroomRepository.findAll());
+            return "admin/student-form";
+        }
 
         try {
             // ✅ saveFiles에서 UUID 기반 저장으로 수정
@@ -107,8 +115,7 @@ public class AdminStudentController {
     /* ================= 수정 ================= */
 
     @GetMapping("/{id}/edit")
-    public String editForm(HttpSession session, @PathVariable Long id, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String editForm(@PathVariable Long id, Model model) {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("student", student);
@@ -117,18 +124,17 @@ public class AdminStudentController {
     }
 
     @PostMapping("/{id}/edit")
-    public String edit(HttpSession session,
-                       @PathVariable Long id,
+    public String edit(@PathVariable Long id,
                        @Valid @ModelAttribute("student") Student form,
                        BindingResult bindingResult,
                        @RequestParam("classroomId") Long classroomId,
+                       @RequestParam(defaultValue = "false") boolean allowSameName,
                        @RequestParam(value = "personalPhotoFile", required = false) MultipartFile personalPhotoFile,
                        @RequestParam(value = "handLetterPhotoFile", required = false) MultipartFile handLetterPhotoFile,
                        Model model) {
 
-        AdminGuard.requireAdmin(session);
-
         if (bindingResult.hasErrors()) {
+            form.setId(id);
             model.addAttribute("classrooms", classroomRepository.findAll());
             return "admin/student-form";
         }
@@ -139,8 +145,20 @@ public class AdminStudentController {
         Classroom classroom = classroomRepository.findById(classroomId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
+        String normalizedName = form.getName().trim();
+        if (!allowSameName && studentRepository.existsByClassroomAndNameAndIdNot(classroom, normalizedName, id)) {
+            form.setId(id);
+            form.setClassroom(classroom);
+            form.setPersonalPhoto(student.getPersonalPhoto());
+            form.setHandLetterPhoto(student.getHandLetterPhoto());
+            model.addAttribute("student", form);
+            model.addAttribute("duplicateWarning", "같은 반에 같은 이름이 있습니다. 다른 학생이 맞다면 '동명이인으로 저장'을 누르세요. 파일은 다시 선택해야 합니다.");
+            model.addAttribute("classrooms", classroomRepository.findAll());
+            return "admin/student-form";
+        }
+
         student.setClassroom(classroom);
-        student.setName(form.getName());
+        student.setName(normalizedName);
         student.setMotto(form.getMotto());
         student.setTalk(form.getTalk());
         student.setGender(form.getGender());
@@ -159,8 +177,7 @@ public class AdminStudentController {
     /* ================= 삭제 ================= */
 
     @PostMapping("/{id}/delete")
-    public String delete(HttpSession session, @PathVariable Long id) {
-        AdminGuard.requireAdmin(session);
+    public String delete(@PathVariable Long id) {
         studentRepository.deleteById(id);
         return "redirect:/admin/students";
     }

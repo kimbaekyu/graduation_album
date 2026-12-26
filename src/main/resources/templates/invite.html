@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>초대 코드 등록 - 졸업 앨범</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="bg-light">
+<nav th:replace="~{fragments/public-navbar :: publicNavbar}"></nav>
+<main class="container py-4 profile-page">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">초대 코드 등록</h1>
+            <p class="text-muted mb-0">관리자에게 받은 코드를 등록하면 해당 반 앨범을 볼 수 있습니다.</p>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/}">메인으로</a>
+    </div>
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <section class="card mb-4"><div class="card-body">
+        <form class="row g-2 align-items-end" method="post" th:action="@{/invite}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="col-md-8">
+                <label class="form-label" for="code">초대 코드</label>
+                <input class="form-control text-uppercase" id="code" name="code" maxlength="32"
+                       placeholder="예: ALBUM-ABCDEFGH" required autocomplete="off" th:value="${inviteCode}">
+            </div>
+            <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">코드 등록</button></div>
+        </form>
+    </div></section>
+    <section class="card"><div class="card-body">
+        <h2 class="h5 fw-bold">내가 접근할 수 있는 반</h2>
+        <p th:if="${#lists.isEmpty(accesses)}" class="text-muted mb-0">등록된 초대 코드가 없습니다.</p>
+        <div class="d-flex flex-wrap gap-2" th:if="${!#lists.isEmpty(accesses)}">
+            <a th:each="access : ${accesses}" class="btn btn-outline-primary"
+               th:href="@{|/classes/${access.classroom.classNum}|}"
+               th:text="${access.classroom.classNum} + '반 앨범'">1반 앨범</a>
+        </div>
+    </div></section>
+</main>
+</body>
+</html>

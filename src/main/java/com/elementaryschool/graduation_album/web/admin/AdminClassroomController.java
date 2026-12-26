@@ -3,7 +3,6 @@ package com.elementaryschool.graduation_album.web.admin;
 import com.elementaryschool.graduation_album.domain.Classroom;
 import com.elementaryschool.graduation_album.repository.ClassroomRepository;
 import com.elementaryschool.graduation_album.service.FileStorageService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -30,8 +29,7 @@ public class AdminClassroomController {
     }
 
     @GetMapping
-    public String list(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String list(Model model) {
         model.addAttribute("classrooms",
                 classroomRepository.findAll()
                         .stream()
@@ -42,22 +40,18 @@ public class AdminClassroomController {
     }
 
     @GetMapping("/new")
-    public String createForm(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String createForm(Model model) {
         model.addAttribute("classroom", new Classroom());
         return "admin/class-form";
     }
 
     @PostMapping("/new")
-    public String create(HttpSession session,
-                         @Valid @ModelAttribute("classroom") Classroom classroom,
+    public String create(@Valid @ModelAttribute("classroom") Classroom classroom,
                          BindingResult bindingResult,
                          @RequestParam(value = "groupPhotoFile", required = false) MultipartFile groupPhotoFile,
                          @RequestParam(value = "videoLetterFile", required = false) MultipartFile videoLetterFile,
                          @RequestParam(value = "studentVideoLetterFile", required = false) MultipartFile studentVideoLetterFile,
                          Model model) throws IOException {
-
-        AdminGuard.requireAdmin(session);
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("error", "입력 오류가 있습니다.");
@@ -71,11 +65,8 @@ public class AdminClassroomController {
     }
     // GET/POST 모두 id로 조회 → 안정적
     @GetMapping("/{id}/edit")
-    public String editForm(HttpSession session,
-                           @PathVariable Long id,
+    public String editForm(@PathVariable Long id,
                            Model model) {
-
-        AdminGuard.requireAdmin(session);
 
         Classroom classroom = classroomRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -85,16 +76,13 @@ public class AdminClassroomController {
     }
 
     @PostMapping("/{id}/edit")
-    public String edit(HttpSession session,
-                       @PathVariable Long id,
+    public String edit(@PathVariable Long id,
                        @Valid @ModelAttribute("classroom") Classroom form,
                        BindingResult bindingResult,
                        @RequestParam(required = false) MultipartFile groupPhotoFile,
                        @RequestParam(required = false) MultipartFile videoLetterFile,
                        @RequestParam(required = false) MultipartFile studentVideoLetterFile,
                        Model model)throws IOException {
-
-        AdminGuard.requireAdmin(session);
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("error", "입력 오류가 있습니다.");
@@ -130,8 +118,7 @@ public class AdminClassroomController {
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(HttpSession session, @PathVariable Long id) {
-        AdminGuard.requireAdmin(session);
+    public String delete(@PathVariable Long id) {
         classroomRepository.deleteById(id);
         return "redirect:/admin/classes";
     }

@@ -6,7 +6,6 @@ import com.elementaryschool.graduation_album.domain.Teacher;
 import com.elementaryschool.graduation_album.repository.ClassroomRepository;
 import com.elementaryschool.graduation_album.repository.TeacherRepository;
 import com.elementaryschool.graduation_album.service.FileStorageService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -37,8 +36,7 @@ public class AdminTeacherController {
     /* ===================== 목록 ===================== */
 
     @GetMapping
-    public String list(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String list(Model model) {
         model.addAttribute("teachers", teacherRepository.findAll());
         return "admin/teachers";
     }
@@ -46,22 +44,18 @@ public class AdminTeacherController {
     /* ===================== 생성 ===================== */
 
     @GetMapping("/new")
-    public String createForm(HttpSession session, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String createForm(Model model) {
         model.addAttribute("teacher", new Teacher());
         model.addAttribute("classrooms", classroomRepository.findAll());
         return "admin/teacher-form";
     }
 
     @PostMapping("/new")
-    public String create(HttpSession session,
-                         @Valid @ModelAttribute Teacher teacher,
+    public String create(@Valid @ModelAttribute Teacher teacher,
                          BindingResult bindingResult,
                          @RequestParam Long classroomId,
                          @RequestParam(required = false) MultipartFile teacherPhotoFile,
                          Model model) throws IOException {
-
-        AdminGuard.requireAdmin(session);
 
         Classroom classroom = classroomRepository.findById(classroomId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
@@ -88,8 +82,7 @@ public class AdminTeacherController {
     /* ===================== 수정 ===================== */
 
     @GetMapping("/{id}/edit")
-    public String editForm(HttpSession session, @PathVariable Long id, Model model) {
-        AdminGuard.requireAdmin(session);
+    public String editForm(@PathVariable Long id, Model model) {
 
         Teacher teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -100,15 +93,12 @@ public class AdminTeacherController {
     }
 
     @PostMapping("/{id}/edit")
-    public String edit(HttpSession session,
-                       @PathVariable Long id,
+    public String edit(@PathVariable Long id,
                        @Valid @ModelAttribute Teacher form,
                        BindingResult bindingResult,
                        @RequestParam Long classroomId,
                        @RequestParam(required = false) MultipartFile teacherPhotoFile,
                        Model model) throws IOException {
-
-        AdminGuard.requireAdmin(session);
 
         Teacher teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -145,8 +135,7 @@ public class AdminTeacherController {
     /* ===================== 삭제 ===================== */
 
     @PostMapping("/{id}/delete")
-    public String delete(HttpSession session, @PathVariable Long id) {
-        AdminGuard.requireAdmin(session);
+    public String delete(@PathVariable Long id) {
         teacherRepository.deleteById(id);
         return "redirect:/admin/teachers";
     }

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="publicNavbar" class="navbar navbar-light bg-white border-bottom">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/}">2009 제7회 쌍령초등학교 졸업 앨범</a>
+
+        <div th:if="${currentOAuthUser == null}" class="d-flex align-items-center gap-2 public-nav-actions">
+            <button class="btn btn-sm btn-login-selector" type="button"
+                    data-login-selector-open aria-haspopup="dialog" aria-controls="loginProviderDialog">
+                로그인
+            </button>
+            <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin}">관리자</a>
+        </div>
+
+        <div th:if="${currentOAuthUser != null}" class="oauth-user-menu" aria-label="로그인한 사용자">
+            <img th:if="${currentOAuthUser.profileImageUrl != null}"
+                 class="oauth-user-avatar"
+                 th:src="${currentOAuthUser.profileImageUrl}"
+                 onerror="this.style.display='none';"
+                 alt="프로필 사진">
+            <span class="oauth-user-name" th:text="${currentOAuthUser.displayName}">사용자</span>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/profile}"
+               th:text="${currentOAuthUser.profileComplete} ? '내 프로필' : '내 사진 설정'">내 프로필</a>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/invite}">초대 코드</a>
+            <form method="post" th:action="@{/logout}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">로그아웃</button>
+            </form>
+        </div>
+    </div>
+<div id="loginProviderDialog" class="login-provider-dialog" hidden
+     role="dialog" aria-modal="true" aria-labelledby="loginProviderTitle">
+    <div class="login-provider-panel">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+            <h2 id="loginProviderTitle" class="h5 mb-0">로그인 방법 선택</h2>
+            <button type="button" class="login-provider-close" data-login-selector-close
+                    aria-label="로그인 방법 선택창 닫기">×</button>
+        </div>
+        <p class="small text-muted mb-3">사용할 계정을 선택해주세요.</p>
+        <div class="login-provider-list">
+            <a class="login-provider-link login-provider-google" th:href="@{/oauth2/authorization/google}">
+                <span class="login-provider-mark" aria-hidden="true">G</span>
+                <span>Google로 로그인</span>
+            </a>
+            <a class="login-provider-link login-provider-kakao" th:href="@{/oauth2/authorization/kakao}">
+                <span class="login-provider-mark" aria-hidden="true">K</span>
+                <span>카카오로 로그인</span>
+            </a>
+            <a class="login-provider-link login-provider-naver" th:href="@{/oauth2/authorization/naver}">
+                <span class="login-provider-mark" aria-hidden="true">N</span>
+                <span>네이버로 로그인</span>
+            </a>
+        </div>
+    </div>
+</div>
+<script>
+    (() => {
+        const dialog = document.getElementById('loginProviderDialog');
+        const openButton = document.querySelector('[data-login-selector-open]');
+        const closeButton = document.querySelector('[data-login-selector-close]');
+        if (!dialog || !openButton || !closeButton) return;
+        const closeDialog = () => { dialog.hidden = true; openButton.focus(); };
+        openButton.addEventListener('click', () => { dialog.hidden = false; closeButton.focus(); });
+        closeButton.addEventListener('click', closeDialog);
+        dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
+        document.addEventListener('keydown', event => { if (!dialog.hidden && event.key === 'Escape') closeDialog(); });
+    })();
+</script>
+</nav>
+</body>
+</html>

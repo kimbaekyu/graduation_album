@@ -9,12 +9,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(
-        name = "student",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_student_classroom_name", columnNames = {"classroom_id", "name"})
-        }
-)
+@Table(name = "student")
 public class Student {
 
     @Id

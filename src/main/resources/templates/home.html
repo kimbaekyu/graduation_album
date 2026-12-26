@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>2009 제7회 쌍령초등학교 졸업 앨범</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
     <style>
         .hero {
             min-height: 60vh;
@@ -30,22 +31,27 @@
     </style>
 </head>
 <body>
-<nav class="navbar navbar-light bg-white border-bottom">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">2009 제7회 쌍령초등학교 졸업 앨범</a>
-        <div class="d-flex align-items-center gap-2">
-            <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin}">관리자</a>
-        </div>
-    </div>
-</nav>
+<nav th:replace="~{fragments/public-navbar :: publicNavbar}"></nav>
 
 <main class="hero">
     <div class="container text-center">
+        <div th:if="${param.oauth != null and param.oauth[0] == 'success'}"
+             class="alert alert-success mx-auto mb-4" role="status">
+            로그인되었습니다. 내 사진 설정에서 졸업앨범 사진을 연결할 수 있습니다.
+        </div>
+        <div th:if="${param.oauth != null and param.oauth[0] == 'failed'}"
+             class="alert alert-warning mx-auto mb-4" role="alert">
+            로그인에 실패했습니다. 잠시 후 다시 시도해주세요.
+        </div>
+        <div th:if="${param.auth != null and param.auth[0] == 'required'}"
+             class="alert alert-info mx-auto mb-4" role="alert">
+            졸업앨범은 로그인 후 볼 수 있습니다. 오른쪽 위 로그인 버튼을 눌러주세요.
+        </div>
         <img class="img-fluid rounded shadow-sm mb-4"
              alt="학교 이미지"
-             src="images/school.png">
-        <h1 class="h3 fw-bold mb-3">2009 제7회 쌍령초등학교 졸업 앨범</h1>
-        <p class="text-muted mb-4">반을 선택하면 우리 반 페이지로 이동합니다.</p>
+             th:src="@{/images/school.png}">
+        <h1 class="h3 fw-bold mb-3 album-title"><span>2009 제7회</span> <span>쌍령초등학교</span> <span>졸업 앨범</span></h1>
+        <p class="text-muted mb-4">반을 선택해주세요.</p>
 
         <div class="d-flex flex-wrap justify-content-center gap-2">
             <a th:each="c : ${classrooms}"
@@ -59,5 +65,9 @@
 </main>
 </body>
 </html>
+
+
+
+
 
 

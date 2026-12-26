@@ -5,6 +5,18 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 /data/
+/work/
+spy.log
+구글OAuth 클라이언트 ID&PW.txt
+graduation_album-clean/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+application-local.yaml
+application-local.yml
+application-local.properties
 
 ### STS ###
 .apt_generated

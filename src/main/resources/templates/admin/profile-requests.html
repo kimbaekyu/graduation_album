@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>프로필 승인 요청 - 관리자</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-light bg-white border-bottom">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin}">관리자</a>
+        <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin}">관리자 메뉴</a>
+    </div>
+</nav>
+
+<main class="container py-4 profile-page">
+    <h1 class="h3 fw-bold mb-2">프로필 승인 요청</h1>
+    <p class="text-muted">OAuth 인증 정보와 신청한 앨범 사진을 함께 확인한 뒤 처리하세요.</p>
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <p th:if="${#lists.isEmpty(requests)}" class="card p-3">대기 중인 신청이 없습니다.</p>
+
+    <div class="card mb-3" th:each="request : ${requests}">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-start">
+            <img th:if="${request.studentPhotoUrl != null}"
+                 class="approval-photo"
+                 th:src="${request.studentPhotoUrl}"
+                 alt="신청한 학생 사진">
+            <div th:if="${request.studentPhotoUrl == null}"
+                 class="approval-photo profile-photo-empty">사진 없음</div>
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="oauth-provider-badge"
+                          th:classappend="${' oauth-provider-' + #strings.toLowerCase(request.provider.name())}"
+                          th:text="${request.provider}">GOOGLE</span>
+                    <strong>OAuth 인증 정보</strong>
+                </div>
+                <div class="approval-oauth-info mb-3">
+                    <img th:if="${request.oauthProfileImageUrl != null}"
+                         class="approval-oauth-photo" th:src="${request.oauthProfileImageUrl}"
+                         onerror="this.style.display='none';" alt="OAuth 프로필 사진">
+                    <div th:if="${request.oauthProfileImageUrl == null}"
+                         class="approval-oauth-photo profile-photo-empty">사진 없음</div>
+                    <div>
+                        <div class="small"><span class="text-muted">OAuth 이름</span><br>
+                            <span th:text="${request.oauthName != null ? request.oauthName : '제공되지 않음'}">이름</span>
+                        </div>
+                        <div class="small mt-1"><span class="text-muted">OAuth 이메일</span><br>
+                            <span th:text="${request.oauthEmail != null ? request.oauthEmail : '제공되지 않음'}">이메일</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="fw-bold" th:text="${request.classNum + '반 · ' + request.studentName}">1반 · 홍길동</div>
+                <div class="small text-muted" th:if="${request.requestedAtText != null}"
+                     th:text="${'신청 시각: ' + request.requestedAtText}">신청 시각</div>
+                <div class="small text-muted" th:if="${request.requestedAtText == null}">신청 시각: 이전 신청 기록</div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <form method="post" th:action="@{|/admin/profile-requests/${request.userId}/approve|}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="reviewedStudentId" th:value="${request.studentId}">
+                        <button class="btn btn-sm btn-primary" type="submit">승인</button>
+                    </form>
+                    <form method="post" th:action="@{|/admin/profile-requests/${request.userId}/reject|}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="reviewedStudentId" th:value="${request.studentId}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">반려</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

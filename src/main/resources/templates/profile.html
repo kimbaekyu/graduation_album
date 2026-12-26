@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>내 프로필 설정 - 졸업 앨범</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="bg-light">
+<nav th:replace="~{fragments/public-navbar :: publicNavbar}"></nav>
+
+<main class="container py-4 profile-page">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">내 프로필 설정</h1>
+            <p class="text-muted mb-0">졸업앨범의 한글 이름과 반을 입력해 사진을 찾고, 관리자에게 연결을 신청하세요.</p>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/}">메인으로</a>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}">저장했습니다.</div>
+
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 fw-bold">1. 앨범 이름과 반 찾기</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="googleName">Google 로그인 이름</label>
+                    <input class="form-control" id="googleName" th:value="${googleName}" readonly aria-readonly="true">
+                    <div class="form-text">Google 계정에 등록된 이름입니다. 관리자 확인용이며 앨범 이름과 달라도 됩니다.</div>
+                </div>
+                <div class="col-12"><hr class="my-1"></div>
+                <div class="col-12">
+                    <form class="row g-2 align-items-end" method="get" th:action="@{/profile}">
+                        <div class="col-md-4">
+                            <label class="form-label" for="albumName">앨범에 적힌 한글 이름</label>
+                            <input class="form-control" id="albumName" name="name" th:value="${searchName}"
+                                   maxlength="30" placeholder="이름을 입력해주세요" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="classNum">반</label>
+                            <select class="form-select" id="classNum" name="classNum" required>
+                                <option value="">반을 선택하세요</option>
+                                <option th:each="classroom : ${classrooms}"
+                                        th:value="${classroom.classNum}"
+                                        th:selected="${classroom.classNum == selectedClassNum}"
+                                        th:text="${classroom.classNum} + '반'">1반</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary w-100" type="submit">사진 찾기</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section th:if="${linkedStudent != null}" class="card mb-4">
+        <div class="card-body d-flex align-items-center gap-3">
+            <img th:if="${linkedStudent.personalPhoto != null}" class="profile-linked-photo"
+                 th:src="@{|/media/photo/students/${linkedStudent.classroom.classNum}/${linkedStudent.id}|}"
+                 alt="선택한 학생 사진">
+            <div>
+                <h2 class="h5 fw-bold mb-1" th:text="${profileStatus.name() == 'APPROVED'} ? '승인된 앨범 프로필' : '관리자 승인 대기 중'">프로필 상태</h2>
+                <div th:text="${linkedStudent.classroom.classNum} + '반 · ' + ${linkedStudent.name}">1반 · 홍길동</div>
+                <p th:if="${profileStatus.name() == 'PENDING'}" class="small text-muted mb-0">관리자가 승인하면 사진과 한글 이름이 헤더에 표시됩니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <div th:if="${profileStatus != null && profileStatus.name() == 'REJECTED'}" class="alert alert-warning" role="status">
+        이전 신청이 반려되었습니다. 이름과 반을 다시 확인해 신청할 수 있습니다.
+    </div>
+
+    <section th:if="${selectedClassNum != null}" class="card">
+        <div class="card-body">
+            <h2 class="h5 fw-bold">2. 내 사진 선택</h2>
+            <p class="text-muted small">같은 이름의 사진이 여러 개라면 본인을 선택하세요. 관리자 승인 후 프로필에 반영됩니다.</p>
+            <div th:if="${!hasSelectedClassAccess}" class="alert alert-info mb-0">
+                해당 반의 초대 코드를 먼저 등록해야 사진을 찾을 수 있습니다.
+                <a th:href="@{/invite}" class="alert-link">초대 코드 등록하기</a>
+            </div>
+            <p th:if="${hasSelectedClassAccess and #lists.isEmpty(candidates)}" class="text-muted mb-0">
+                입력한 이름과 반에 해당하는 학생을 찾지 못했습니다.
+            </p>
+            <div class="profile-candidates" th:if="${hasSelectedClassAccess and !#lists.isEmpty(candidates)}">
+                <article class="profile-candidate" th:each="student : ${candidates}">
+                    <img th:if="${student.personalPhoto != null}"
+                         th:src="@{|/media/photo/students/${student.classroom.classNum}/${student.id}|}"
+                         alt="학생 사진">
+                    <div th:if="${student.personalPhoto == null}" class="profile-photo-empty">사진 없음</div>
+                    <div class="fw-bold mt-2" th:text="${student.name}">홍길동</div>
+                    <div class="small text-muted" th:text="${student.classroom.classNum} + '반'">1반</div>
+                    <form method="post" th:action="@{/profile/student}" class="mt-2">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="studentId" th:value="${student.id}">
+                        <input type="hidden" name="classNum" th:value="${student.classroom.classNum}">
+                        <input type="hidden" name="name" th:value="${student.name}">
+                        <button class="btn btn-primary btn-sm w-100" type="submit">이 사진으로 승인 신청</button>
+                    </form>
+                </article>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>
